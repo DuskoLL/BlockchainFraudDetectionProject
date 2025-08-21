@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交易历史 - PPO区块链</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container {
+            padding-top: 2rem;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+        .card-header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 1.5rem;
+        }
+        .transaction-item {
+            border-bottom: 1px solid #eee;
+            padding: 1rem;
+            transition: background-color 0.3s;
+        }
+        .transaction-item:hover {
+            background-color: #f8f9fa;
+        }
+        .transaction-item:last-child {
+            border-bottom: none;
+        }
+        .tx-type-sent {
+            color: #dc3545;
+        }
+        .tx-type-received {
+            color: #28a745;
+        }
+        .filter-section {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 8px;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(45deg, #5a6fd8, #6a4190);
+        }
+        .pagination {
+            justify-content: center;
+        }
+        .page-link {
+            color: #667eea;
+            border-color: #667eea;
+        }
+        .page-item.active .page-link {
+            background-color: #667eea;
+            border-color: #667eea;
+        }
+        .address-link {
+            color: #667eea;
+            text-decoration: none;
+            font-family: monospace;
+        }
+        .address-link:hover {
+            color: #764ba2;
+            text-decoration: underline;
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+        }
+        .spinner-border {
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <nav class="navbar navbar-expand-lg navbar-dark mb-4" style="background: rgba(255,255,255,0.1); border-radius: 10px;">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="blockchain.html">
+                    <i class="fas fa-cube me-2"></i>PPO区块链
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link" href="blockchain.html">区块链浏览器</a>
+                    <a class="nav-link active" href="transactions.html">交易历史</a>
+                    <a class="nav-link" href="miners.html">矿工排行榜</a>
+                    <a class="nav-link" href="statistics.html">网络统计</a>
+                    <a class="nav-link" href="explorer.html">搜索浏览器</a>
+                    <a class="nav-link" href="contracts.html">智能合约</a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 筛选器 -->
+        <div class="filter-section">
+            <h5><i class="fas fa-filter me-2"></i>交易筛选</h5>
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">地址</label>
+                    <input type="text" class="form-control" id="addressFilter" placeholder="输入地址">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">最小金额</label>
+                    <input type="number" class="form-control" id="minAmountFilter" placeholder="0.0" step="0.01">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">最大金额</label>
+                    <input type="number" class="form-control" id="maxAmountFilter" placeholder="无限制" step="0.01">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">每页显示</label>
+                    <select class="form-control" id="perPageFilter">
+                        <option value="10">10条</option>
+                        <option value="20" selected>20条</option>
+                        <option value="50">50条</option>
+                        <option value="100">100条</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn btn-primary me-2" onclick="applyFilters()">
+                        <i class="fas fa-search me-1"></i>搜索
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="clearFilters()">
+                        <i class="fas fa-times me-1"></i>清除
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 交易列表 -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-exchange-alt me-2"></i>交易历史
+                    <span id="transactionCount" class="badge bg-light text-dark ms-2">0</span>
+                </h4>
+            </div>
+            <div class="card-body p-0">
+                <div id="loadingIndicator" class="loading">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                    <p class="mt-2">正在加载交易数据...</p>
+                </div>
+                <div id="transactionsList" style="display: none;"></div>
+                <div id="noTransactions" style="display: none; text-align: center; padding: 2rem;">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">暂无交易记录</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分页 -->
+        <nav aria-label="交易分页" class="mt-4">
+            <ul class="pagination" id="pagination"></ul>
+        </nav>
+    </div>
+
+    <!-- 交易详情模态框 -->
+    <div class="modal fade" id="transactionModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">交易详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="transactionDetails"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentPage = 1;
+        let currentFilters = {};
+
+        // 页面加载时获取交易数据
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTransactions();
+        });
+
+        // 加载交易数据
+        async function loadTransactions(page = 1) {
+            try {
+                document.getElementById('loadingIndicator').style.display = 'block';
+                document.getElementById('transactionsList').style.display = 'none';
+                document.getElementById('noTransactions').style.display = 'none';
+
+                const params = new URLSearchParams({
+                    page: page,
+                    per_page: currentFilters.per_page || 20,
+                    ...currentFilters
+                });
+
+                const response = await fetch(`/api/transactions?${params}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    displayTransactions(data.transactions);
+                    updatePagination(data.pagination);
+                    document.getElementById('transactionCount').textContent = data.pagination.total;
+                    currentPage = page;
+                } else {
+                    throw new Error(data.error || '获取交易数据失败');
+                }
+            } catch (error) {
+                console.error('加载交易数据失败:', error);
+                document.getElementById('transactionsList').innerHTML = 
+                    '<div class="alert alert-danger m-3">加载交易数据失败: ' + error.message + '</div>';
+            } finally {
+                document.getElementById('loadingIndicator').style.display = 'none';
+            }
+        }
+
+        // 显示交易列表
+        function displayTransactions(transactions) {
+            const container = document.getElementById('transactionsList');
+            
+            if (transactions.length === 0) {
+                document.getElementById('noTransactions').style.display = 'block';
+                return;
+            }
+
+            let html = '';
+            transactions.forEach(tx => {
+                const date = new Date(tx.timestamp * 1000).toLocaleString('zh-CN');
+                const shortTxId = tx.tx_id.substring(0, 8) + '...';
+                const shortSender = tx.sender.substring(0, 8) + '...';
+                const shortReceiver = tx.receiver.substring(0, 8) + '...';
+
+                html += `
+                    <div class="transaction-item" onclick="showTransactionDetails('${tx.tx_id}')" style="cursor: pointer;">
+                        <div class="row align-items-center">
+                            <div class="col-md-2">
+                                <small class="text-muted">交易ID</small><br>
+                                <code>${shortTxId}</code>
+                            </div>
+                            <div class="col-md-2">
+                                <small class="text-muted">发送方</small><br>
+                                <a href="#" class="address-link" onclick="event.stopPropagation(); searchByAddress('${tx.sender}')">${shortSender}</a>
+                            </div>
+                            <div class="col-md-2">
+                                <small class="text-muted">接收方</small><br>
+                                <a href="#" class="address-link" onclick="event.stopPropagation(); searchByAddress('${tx.receiver}')">${shortReceiver}</a>
+                            </div>
+                            <div class="col-md-2">
+                                <small class="text-muted">金额</small><br>
+                                <strong>${tx.amount.toFixed(6)} ETH</strong>
+                            </div>
+                            <div class="col-md-2">
+                                <small class="text-muted">手续费</small><br>
+                                <span class="text-muted">${tx.fee.toFixed(6)} ETH</span>
+                            </div>
+                            <div class="col-md-2">
+                                <small class="text-muted">时间</small><br>
+                                <small>${date}</small>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            container.style.display = 'block';
+        }
+
+        // 更新分页
+        function updatePagination(pagination) {
+            const container = document.getElementById('pagination');
+            let html = '';
+
+            // 上一页
+            if (pagination.page > 1) {
+                html += `<li class="page-item"><a class="page-link" href="#" onclick="loadTransactions(${pagination.page - 1})">上一页</a></li>`;
+            }
+
+            // 页码
+            const startPage = Math.max(1, pagination.page - 2);
+            const endPage = Math.min(pagination.pages, pagination.page + 2);
+
+            for (let i = startPage; i <= endPage; i++) {
+                const active = i === pagination.page ? 'active' : '';
+                html += `<li class="page-item ${active}"><a class="page-link" href="#" onclick="loadTransactions(${i})">${i}</a></li>`;
+            }
+
+            // 下一页
+            if (pagination.page < pagination.pages) {
+                html += `<li class="page-item"><a class="page-link" href="#" onclick="loadTransactions(${pagination.page + 1})">下一页</a></li>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        // 应用筛选器
+        function applyFilters() {
+            const filters = {};
+            
+            const address = document.getElementById('addressFilter').value.trim();
+            if (address) filters.address = address;
+            
+            const minAmount = document.getElementById('minAmountFilter').value;
+            if (minAmount) filters.min_amount = parseFloat(minAmount);
+            
+            const maxAmount = document.getElementById('maxAmountFilter').value;
+            if (maxAmount) filters.max_amount = parseFloat(maxAmount);
+            
+            filters.per_page = document.getElementById('perPageFilter').value;
+            
+            currentFilters = filters;
+            loadTransactions(1);
+        }
+
+        // 清除筛选器
+        function clearFilters() {
+            document.getElementById('addressFilter').value = '';
+            document.getElementById('minAmountFilter').value = '';
+            document.getElementById('maxAmountFilter').value = '';
+            document.getElementById('perPageFilter').value = '20';
+            currentFilters = {};
+            loadTransactions(1);
+        }
+
+        // 按地址搜索
+        function searchByAddress(address) {
+            document.getElementById('addressFilter').value = address;
+            applyFilters();
+        }
+
+        // 显示交易详情
+        async function showTransactionDetails(txId) {
+            try {
+                // 从当前数据中查找交易详情
+                const params = new URLSearchParams({ ...currentFilters, per_page: 1000 });
+                const response = await fetch(`/api/transactions?${params}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const transaction = data.transactions.find(tx => tx.tx_id === txId);
+                    if (transaction) {
+                        const date = new Date(transaction.timestamp * 1000).toLocaleString('zh-CN');
+                        
+                        const detailsHtml = `
+                            <div class="row">
+                                <div class="col-12 mb-3">
+                                    <label class="form-label"><strong>交易ID</strong></label>
+                                    <div class="form-control" style="font-family: monospace; background: #f8f9fa;">${transaction.tx_id}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label"><strong>发送方地址</strong></label>
+                                    <div class="form-control" style="font-family: monospace; background: #f8f9fa;">${transaction.sender}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label"><strong>接收方地址</strong></label>
+                                    <div class="form-control" style="font-family: monospace; background: #f8f9fa;">${transaction.receiver}</div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label"><strong>转账金额</strong></label>
+                                    <div class="form-control" style="background: #f8f9fa;">${transaction.amount.toFixed(6)} ETH</div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label"><strong>手续费</strong></label>
+                                    <div class="form-control" style="background: #f8f9fa;">${transaction.fee.toFixed(6)} ETH</div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label"><strong>状态</strong></label>
+                                    <div class="form-control" style="background: #f8f9fa;"><span class="badge bg-success">${transaction.status}</span></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label"><strong>区块高度</strong></label>
+                                    <div class="form-control" style="background: #f8f9fa;">${transaction.block_height}</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label"><strong>区块哈希</strong></label>
+                                    <div class="form-control" style="font-family: monospace; background: #f8f9fa;">${transaction.block_hash}</div>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label class="form-label"><strong>交易时间</strong></label>
+                                    <div class="form-control" style="background: #f8f9fa;">${date}</div>
+                                </div>
+                            </div>
+                        `;
+                        
+                        document.getElementById('transactionDetails').innerHTML = detailsHtml;
+                        new bootstrap.Modal(document.getElementById('transactionModal')).show();
+                    }
+                }
+            } catch (error) {
+                console.error('获取交易详情失败:', error);
+            }
+        }
+    </script>
+</body>
+</html>

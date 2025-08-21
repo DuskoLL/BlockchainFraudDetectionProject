@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RL PoS 区块链仿真 - 实时展示</title>
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --fg:#e5e7eb; --muted:#9ca3af; --accent:#22d3ee; --rl:#10b981; --pos:#60a5fa; }
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji"}
+    header{padding:16px 24px;border-bottom:1px solid #1f2937;display:flex;align-items:center;gap:12px;justify-content:space-between}
+    header h1{font-size:18px;margin:0} header .tag{font-size:12px;color:var(--muted)}
+    main{padding:16px;display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+    .card{background:var(--card);border:1px solid #1f2937;border-radius:12px;padding:16px}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .stat{flex:1;min-width:180px;background:#0b1220;border:1px solid #1f2937;border-radius:10px;padding:12px}
+    .stat h4{margin:0 0 6px 0;font-size:12px;color:var(--muted)} .stat .val{font-size:20px}
+    .flex{display:flex;gap:16px}
+    .list{max-height:360px;overflow:auto;border-radius:10px}
+    .item{display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #1f2937;font-size:13px}
+    .pill{padding:2px 8px;border-radius:999px;font-size:12px}
+    .pill.rl{background:rgba(16,185,129,.15);color:#10b981}
+    .pill.pos{background:rgba(96,165,250,.15);color:#60a5fa}
+    svg{width:100%;height:220px;background:#0b1220;border-radius:10px;border:1px solid #1f2937}
+    footer{padding:10px 16px;color:var(--muted);font-size:12px}
+    a.health{color:var(--accent);text-decoration:none}
+    .form{display:grid;grid-template-columns:repeat(3, minmax(160px, 1fr));gap:12px}
+    .ctrl{background:#0b1220;border:1px solid #1f2937;border-radius:8px;padding:10px}
+    .ctrl label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+    .ctrl input{width:100%;background:#0b1220;border:1px solid #253047;color:var(--fg);padding:8px;border-radius:6px}
+    .btn{background:var(--accent);border:none;color:#001b1f;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+    details{background:#0b1220;border:1px solid #1f2937;border-radius:10px;padding:10px}
+    summary{cursor:pointer;color:var(--muted)}
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>RL PoS 区块链仿真</h1>
+    <span class="tag">实时展示：指标与能耗（SSE）</span>
+  </div>
+  <div><a class="health" href="/healthz" target="_blank">健康检查</a></div>
+</header>
+<main>
+  <section class="card">
+    <h3>全局指标</h3>
+    <div class="row" id="stats">
+      <div class="stat"><h4>高度 (RL / PoS)</h4><div class="val" id="height">0 / 0</div></div>
+      <div class="stat"><h4>选择效率 平均ms (RL / PoS)</h4><div class="val" id="ms">0 / 0</div></div>
+      <div class="stat"><h4>能耗 总焦耳 (RL / PoS)</h4><div class="val" id="j">0 / 0</div></div>
+      <div class="stat"><h4>Gini (RL / PoS)</h4><div class="val" id="gini">0 / 0</div></div>
+      <div class="stat"><h4>唯一占比 (RL / PoS)</h4><div class="val" id="uniq">0 / 0</div></div>
+      <div class="stat"><h4>平均Gas利用率 (RL / PoS)</h4><div class="val" id="util">0 / 0</div></div>
+      <div class="stat"><h4>平均区块大小B (RL / PoS)</h4><div class="val" id="size">0 / 0</div></div>
+      <div class="stat"><h4>平均BaseFee (RL / PoS)</h4><div class="val" id="base">0 / 0</div></div>
+      <div class="stat"><h4>平均Burnt Fees (RL / PoS)</h4><div class="val" id="burn">0 / 0</div></div>
+    </div>
+    <div class="flex">
+      <div style="flex:1">
+        <h4>能耗分解（焦耳）</h4>
+        <svg id="energyChart"></svg>
+      </div>
+      <div style="flex:1">
+        <h4>最近区块</h4>
+        <div class="list" id="blocks"></div>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <h3>参数配置与控制</h3>
+    <div class="form">
+      <div class="ctrl"><label>迭代步数 steps</label><input type="number" id="steps" value="200" min="10" max="2000"></div>
+      <div class="ctrl"><label>候选集上限 candidate_cap (0为不限制)</label><input type="number" id="candidate_cap" value="0" min="0" max="100000"></div>
+      <div class="ctrl"><label>模型路径 model</label><input type="text" id="model" value="ppo_validator_selection.zip"></div>
+      <div class="ctrl"><label>alpha_size</label><input type="number" id="alpha_size" step="0.1" value="1.0"></div>
+      <div class="ctrl"><label>beta_gas_overhead</label><input type="number" id="beta_gas_overhead" step="0.1" value="0.5"></div>
+      <div class="ctrl"><label>peer_scale_k</label><input type="number" id="peer_scale_k" step="0.1" value="0.5"></div>
+    </div>
+    <details style="margin-top:10px">
+      <summary>高级能耗参数（可选）</summary>
+      <div class="form" style="margin-top:10px">
+        <div class="ctrl"><label>peers</label><input type="number" id="peers" value="8" min="1" max="64"></div>
+        <div class="ctrl"><label>cpu_watts_active</label><input type="number" id="cpu_watts_active" step="0.1" value="15.0"></div>
+        <div class="ctrl"><label>memory_j_per_mb</label><input type="number" id="memory_j_per_mb" step="0.001" value="0.005"></div>
+        <div class="ctrl"><label>net_j_per_mb</label><input type="number" id="net_j_per_mb" step="0.001" value="0.02"></div>
+        <div class="ctrl"><label>storage_j_per_mb</label><input type="number" id="storage_j_per_mb" step="0.001" value="0.01"></div>
+        <div class="ctrl"><label>per_candidate_bytes</label><input type="number" id="per_candidate_bytes" value="128" min="1" step="1"></div>
+      </div>
+    </details>
+    <div class="row" style="margin-top:12px;align-items:center;justify-content:space-between">
+      <div style="color:var(--muted);font-size:12px">启动后会加载CSV并运行流水线，耗时取决于数据规模。参数通过URL传给后端实时生效。</div>
+      <div><button id="start" class="btn">开始仿真</button>
+        <div id="status" style="margin-top: 10px; font-weight: bold; color: var(--muted);">准备就绪</div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>本地演示用途。能耗为基于选择时延、候选集规模与区块大小（含Gas利用率）的工程近似。</footer>
+<script>
+  let es = null;
+  const heightEl = document.getElementById('height');
+  const msEl = document.getElementById('ms');
+  const jEl = document.getElementById('j');
+  const giniEl = document.getElementById('gini');
+  const uniqEl = document.getElementById('uniq');
+  const utilEl = document.getElementById('util');
+  const sizeEl = document.getElementById('size');
+  const baseEl = document.getElementById('base');
+  const burnEl = document.getElementById('burn');
+  const blocksEl = document.getElementById('blocks');
+  const chartEl = document.getElementById('energyChart');
+
+  function drawEnergyChart(rl, pos){
+    const W = chartEl.clientWidth || 600, H = chartEl.clientHeight || 220, pad = 28;
+    const cats = ['compute_j','memory_j','network_j','storage_j'];
+    const rlVals = cats.map(c=>rl[c]||0), posVals = cats.map(c=>pos[c]||0);
+    const maxV = Math.max(1e-6, ...rlVals, ...posVals);
+    const barW = (W - pad*2) / (cats.length*2 + cats.length); // rl|pos + gap
+    const gap = barW;
+    const y = v => H - pad - (v/maxV)*(H - pad*2);
+    const bars = [];
+    let x = pad;
+    for(let i=0;i<cats.length;i++){
+      bars.push({x, y:y(rlVals[i]), h:H-pad - y(rlVals[i]), w:barW, color:'var(--rl)', label:cats[i]});
+      x += barW;
+      bars.push({x, y:y(posVals[i]), h:H-pad - y(posVals[i]), w:barW, color:'var(--pos)'});
+      x += barW + gap;
+    }
+    chartEl.innerHTML = `<g transform="translate(0,0)">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="#0b1220" />
+      ${bars.map(b=>`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${b.color}" rx="4" />`).join('')}
+      ${cats.map((c, i)=>{
+        const cx = pad + i*(barW*2+gap) + barW;
+        return `<text x="${cx}" y="${H-8}" fill="#9ca3af" font-size="11" text-anchor="middle">${c.replace('_j','')}</text>`;
+      }).join('')}
+    </g>`;
+  }
+
+  function addBlock(b, who){
+    if(!b) return;
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.innerHTML = `<span>#${b['Block Height']} · proposer ${who==='RL'? 'RL':'PoS'} · epoch ${b['Epoch']} · gas ${b['Gas Used']}/${b['Gas Limit']} · size ${b['Size']||'-'}</span><span class="pill ${who==='RL'?'rl':'pos'}">${who}</span>`;
+    blocksEl.prepend(div);
+    const maxItems = 40; while(blocksEl.children.length>maxItems){ blocksEl.removeChild(blocksEl.lastChild); }
+  }
+
+  function start(){
+    if(es){ es.close(); es=null; }
+    blocksEl.innerHTML='';
+    // 显示加载状态
+    document.getElementById('start').disabled = true;
+    document.getElementById('start').textContent = '正在加载数据...';
+    const statusEl = document.getElementById('status');
+    statusEl.textContent = '正在初始化数据（242MB），请稍候...';
+    statusEl.style.color = '#007bff';
+    
+    const steps = Number(document.getElementById('steps').value||200);
+    const candidate_cap = Number(document.getElementById('candidate_cap').value||0);
+    const model = encodeURIComponent(document.getElementById('model').value||'ppo_validator_selection.zip');
+    const alpha_size = Number(document.getElementById('alpha_size').value||1.0);
+    const beta_gas_overhead = Number(document.getElementById('beta_gas_overhead').value||0.5);
+    const peer_scale_k = Number(document.getElementById('peer_scale_k').value||0.5);
+    const peers = Number(document.getElementById('peers')?.value||8);
+    const cpu_watts_active = Number(document.getElementById('cpu_watts_active')?.value||15.0);
+    const memory_j_per_mb = Number(document.getElementById('memory_j_per_mb')?.value||0.005);
+    const net_j_per_mb = Number(document.getElementById('net_j_per_mb')?.value||0.02);
+    const storage_j_per_mb = Number(document.getElementById('storage_j_per_mb')?.value||0.01);
+    const per_candidate_bytes = Number(document.getElementById('per_candidate_bytes')?.value||128);
+    const params = new URLSearchParams({
+      steps: String(steps),
+      candidate_cap: String(candidate_cap),
+      model: decodeURIComponent(model),
+      alpha_size: String(alpha_size),
+      beta_gas_overhead: String(beta_gas_overhead),
+      peer_scale_k: String(peer_scale_k),
+      peers: String(peers),
+      cpu_watts_active: String(cpu_watts_active),
+      memory_j_per_mb: String(memory_j_per_mb),
+      net_j_per_mb: String(net_j_per_mb),
+      storage_j_per_mb: String(storage_j_per_mb),
+      per_candidate_bytes: String(per_candidate_bytes),
+    });
+    es = new EventSource(`/stream?${params.toString()}`);
+    es.onmessage = (e)=>{
+      const msg = JSON.parse(e.data);
+      if(msg.type==='init'){
+        // 数据加载完成，开始仿真
+        document.getElementById('start').textContent = '仿真进行中...';
+        statusEl.textContent = `开始仿真，总步数: ${msg.total_steps}`;
+        statusEl.style.color = '#28a745';
+      } else if(msg.type==='tick'){
+        const rl = msg.rl_metrics, pos = msg.pos_metrics;
+        heightEl.textContent = `${rl.height} / ${pos.height}`;
+        msEl.textContent = `${rl.selection_efficiency_ms_avg.toFixed(2)} / ${pos.selection_efficiency_ms_avg.toFixed(2)}`;
+        jEl.textContent = `${rl.energy_joules_total.toFixed(3)} / ${pos.energy_joules_total.toFixed(3)}`;
+        giniEl.textContent = `${rl.decentralization_gini.toFixed(4)} / ${pos.decentralization_gini.toFixed(4)}`;
+        uniqEl.textContent = `${rl.decentralization_unique_ratio.toFixed(3)} / ${pos.decentralization_unique_ratio.toFixed(3)}`;
+        utilEl.textContent = `${(rl.avg_gas_utilization*100).toFixed(1)}% / ${(pos.avg_gas_utilization*100).toFixed(1)}%`;
+        sizeEl.textContent = `${rl.avg_block_size_bytes.toFixed(0)} / ${pos.avg_block_size_bytes.toFixed(0)}`;
+        baseEl.textContent = `${rl.avg_base_fee_per_gas.toFixed(2)} / ${pos.avg_base_fee_per_gas.toFixed(2)}`;
+        burnEl.textContent = `${rl.avg_burnt_fees.toFixed(4)} / ${pos.avg_burnt_fees.toFixed(4)}`;
+        drawEnergyChart(rl.energy_breakdown, pos.energy_breakdown);
+        addBlock(msg.rl_block, 'RL');
+        addBlock(msg.pos_block, 'PoS');
+      } else if(msg.type==='error'){
+        console.error('后端错误:', msg.message);
+        statusEl.textContent = `错误: ${msg.message}`;
+        statusEl.style.color = '#dc3545';
+        document.getElementById('start').disabled = false;
+        document.getElementById('start').textContent = '开始仿真';
+      } else if(msg.type==='done'){
+        statusEl.textContent = '仿真完成';
+        statusEl.style.color = '#28a745';
+        document.getElementById('start').disabled = false;
+        document.getElementById('start').textContent = '开始仿真';
+      }
+    };
+    es.onerror = ()=>{ 
+      console.warn('SSE 断开'); 
+      statusEl.textContent = '连接断开，请重试';
+      statusEl.style.color = '#dc3545';
+      document.getElementById('start').disabled = false;
+      document.getElementById('start').textContent = '开始仿真';
+      if(es){es.close(); es=null;} 
+    };
+  }
+
+  document.getElementById('start').addEventListener('click', start);
+</script>
+</body>
+</html>

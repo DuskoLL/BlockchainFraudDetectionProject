@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能合约演示 - PPO区块链系统</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 0;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .nav-bar {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .nav-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: #667eea;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-links a:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .nav-links a.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-title {
+            text-align: center;
+            color: white;
+            margin-bottom: 2rem;
+        }
+
+        .page-title h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-title p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .contracts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .contract-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .contract-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .contract-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .contract-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .ppo-badge {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .contract-description {
+            color: #666;
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .contract-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 0.8rem;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 0.2rem;
+        }
+
+        .contract-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        .performance-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            color: #667eea;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .performance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-card {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .summary-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .summary-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .close {
+            position: absolute;
+            right: 1rem;
+            top: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        .execute-form {
+            margin-top: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .execution-result {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #667eea;
+        }
+
+        .loading i {
+            font-size: 2rem;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                flex-wrap: wrap;
+                gap: 1rem;
+            }
+
+            .contracts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .performance-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-cube"></i>
+                PPO区块链系统
+            </div>
+        </div>
+    </header>
+
+    <nav class="nav-bar">
+        <div class="nav-content">
+            <ul class="nav-links">
+                <li><a href="blockchain.html"><i class="fas fa-cube"></i> 区块链浏览器</a></li>
+                <li><a href="transactions.html"><i class="fas fa-exchange-alt"></i> 交易历史</a></li>
+                <li><a href="miners.html"><i class="fas fa-users"></i> 矿工排行榜</a></li>
+                <li><a href="statistics.html"><i class="fas fa-chart-line"></i> 网络统计</a></li>
+                <li><a href="explorer.html"><i class="fas fa-search"></i> 搜索浏览器</a></li>
+                <li><a href="contracts.html" class="active"><i class="fas fa-file-contract"></i> 智能合约</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-title">
+            <h1><i class="fas fa-file-contract"></i> 智能合约演示</h1>
+            <p>体验PPO算法在智能合约执行中的优势</p>
+        </div>
+
+        <div class="summary-stats" id="summaryStats">
+            <div class="summary-card">
+                <div class="summary-value">45%</div>
+                <div class="summary-label">执行时间优化</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-value">25%</div>
+                <div class="summary-label">Gas费用节省</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-value">96%</div>
+                <div class="summary-label">平均成功率</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-value">92%</div>
+                <div class="summary-label">平均置信度</div>
+            </div>
+        </div>
+
+        <div class="contracts-grid" id="contractsGrid">
+            <div class="loading">
+                <i class="fas fa-spinner"></i>
+                <p>正在加载智能合约...</p>
+            </div>
+        </div>
+
+        <div class="performance-section">
+            <h2 class="section-title">性能对比分析</h2>
+            <div class="performance-grid">
+                <div class="chart-container">
+                    <div class="chart-title">执行时间对比</div>
+                    <canvas id="executionTimeChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Gas消耗对比</div>
+                    <canvas id="gasConsumptionChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">成功率对比</div>
+                    <canvas id="successRateChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">置信度趋势</div>
+                    <canvas id="confidenceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 合约执行模态框 -->
+    <div id="executeModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modalTitle">执行智能合约</h2>
+            <div id="executeForm" class="execute-form">
+                <!-- 动态生成表单内容 -->
+            </div>
+            <div id="executionResult" class="execution-result" style="display: none;">
+                <!-- 执行结果 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let contracts = [];
+        let performanceData = {};
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadContracts();
+            loadPerformanceData();
+            setupModal();
+        });
+
+        // 加载智能合约列表
+        async function loadContracts() {
+            try {
+                const response = await fetch('/api/contracts');
+                const data = await response.json();
+                
+                if (data.success) {
+                    contracts = data.contracts;
+                    renderContracts();
+                } else {
+                    showError('加载合约失败: ' + data.error);
+                }
+            } catch (error) {
+                showError('网络错误: ' + error.message);
+            }
+        }
+
+        // 渲染合约卡片
+        function renderContracts() {
+            const grid = document.getElementById('contractsGrid');
+            
+            if (contracts.length === 0) {
+                grid.innerHTML = '<div class="loading"><p>暂无智能合约</p></div>';
+                return;
+            }
+
+            grid.innerHTML = contracts.map(contract => `
+                <div class="contract-card">
+                    <div class="contract-header">
+                        <div class="contract-name">${contract.name}</div>
+                        <div class="ppo-badge">PPO优化</div>
+                    </div>
+                    <div class="contract-description">${contract.description}</div>
+                    <div class="contract-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">${contract.execution_time}s</div>
+                            <div class="stat-label">执行时间</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${(contract.gas_used / 1000).toFixed(0)}K</div>
+                            <div class="stat-label">Gas消耗</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${(contract.confidence * 100).toFixed(0)}%</div>
+                            <div class="stat-label">置信度</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${new Date(contract.created_at * 1000).toLocaleDateString()}</div>
+                            <div class="stat-label">创建时间</div>
+                        </div>
+                    </div>
+                    <div class="contract-actions">
+                        <button class="btn btn-primary" onclick="executeContract('${contract.id}')">
+                            <i class="fas fa-play"></i> 执行合约
+                        </button>
+                        <button class="btn btn-secondary" onclick="viewContractDetails('${contract.id}')">
+                            <i class="fas fa-info-circle"></i> 详情
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 加载性能数据
+        async function loadPerformanceData() {
+            try {
+                const response = await fetch('/api/contracts/performance');
+                const data = await response.json();
+                
+                if (data.success) {
+                    performanceData = data.performance_data;
+                    renderCharts();
+                } else {
+                    console.error('加载性能数据失败:', data.error);
+                }
+            } catch (error) {
+                console.error('网络错误:', error);
+            }
+        }
+
+        // 渲染图表
+        function renderCharts() {
+            // 执行时间对比图表
+            const executionCtx = document.getElementById('executionTimeChart').getContext('2d');
+            new Chart(executionCtx, {
+                type: 'line',
+                data: {
+                    labels: performanceData.labels,
+                    datasets: [{
+                        label: '传统方式',
+                        data: performanceData.execution_time_comparison.traditional,
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'PPO优化',
+                        data: performanceData.execution_time_comparison.ppo_optimized,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '执行时间 (秒)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gas消耗对比图表
+            const gasCtx = document.getElementById('gasConsumptionChart').getContext('2d');
+            new Chart(gasCtx, {
+                type: 'bar',
+                data: {
+                    labels: performanceData.labels,
+                    datasets: [{
+                        label: '传统方式',
+                        data: performanceData.gas_consumption.traditional,
+                        backgroundColor: 'rgba(255, 107, 107, 0.7)'
+                    }, {
+                        label: 'PPO优化',
+                        data: performanceData.gas_consumption.ppo_optimized,
+                        backgroundColor: 'rgba(102, 126, 234, 0.7)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Gas消耗'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 成功率对比图表
+            const successCtx = document.getElementById('successRateChart').getContext('2d');
+            new Chart(successCtx, {
+                type: 'line',
+                data: {
+                    labels: performanceData.labels,
+                    datasets: [{
+                        label: '传统方式',
+                        data: performanceData.success_rate.traditional.map(x => x * 100),
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'PPO优化',
+                        data: performanceData.success_rate.ppo_optimized.map(x => x * 100),
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: '成功率 (%)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 置信度趋势图表
+            const confidenceCtx = document.getElementById('confidenceChart').getContext('2d');
+            new Chart(confidenceCtx, {
+                type: 'line',
+                data: {
+                    labels: performanceData.labels,
+                    datasets: [{
+                        label: 'PPO投票合约',
+                        data: performanceData.confidence_scores.contract_001.map(x => x * 100),
+                        borderColor: '#667eea',
+                        tension: 0.4
+                    }, {
+                        label: 'PPO代币交换',
+                        data: performanceData.confidence_scores.contract_002.map(x => x * 100),
+                        borderColor: '#764ba2',
+                        tension: 0.4
+                    }, {
+                        label: 'PPO预测市场',
+                        data: performanceData.confidence_scores.contract_003.map(x => x * 100),
+                        borderColor: '#51cf66',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: '置信度 (%)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 执行智能合约
+        function executeContract(contractId) {
+            const contract = contracts.find(c => c.id === contractId);
+            if (!contract) return;
+
+            const modal = document.getElementById('executeModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const executeForm = document.getElementById('executeForm');
+            
+            modalTitle.textContent = `执行合约: ${contract.name}`;
+            
+            // 根据合约类型生成不同的表单
+            let formHTML = '';
+            if (contractId === 'contract_001') {
+                formHTML = `
+                    <div class="form-group">
+                        <label>提案内容:</label>
+                        <input type="text" id="proposal" value="提案A: 增加区块奖励" />
+                    </div>
+                    <div class="form-group">
+                        <label>投票选择:</label>
+                        <select id="vote">
+                            <option value="yes">赞成</option>
+                            <option value="no">反对</option>
+                            <option value="abstain">弃权</option>
+                        </select>
+                    </div>
+                `;
+            } else if (contractId === 'contract_002') {
+                formHTML = `
+                    <div class="form-group">
+                        <label>源代币:</label>
+                        <select id="fromToken">
+                            <option value="PPO">PPO</option>
+                            <option value="ETH">ETH</option>
+                            <option value="BTC">BTC</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>目标代币:</label>
+                        <select id="toToken">
+                            <option value="ETH">ETH</option>
+                            <option value="PPO">PPO</option>
+                            <option value="USDT">USDT</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>交换数量:</label>
+                        <input type="number" id="amount" value="100" min="1" />
+                    </div>
+                `;
+            } else {
+                formHTML = `
+                    <div class="form-group">
+                        <label>预测市场:</label>
+                        <select id="market">
+                            <option value="比特币价格">比特币价格</option>
+                            <option value="以太坊价格">以太坊价格</option>
+                            <option value="股市指数">股市指数</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>预测方向:</label>
+                        <select id="prediction">
+                            <option value="up">上涨</option>
+                            <option value="down">下跌</option>
+                            <option value="stable">稳定</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>投注金额:</label>
+                        <input type="number" id="stake" value="50" min="1" />
+                    </div>
+                `;
+            }
+            
+            formHTML += `
+                <button class="btn btn-primary" onclick="submitExecution('${contractId}')" style="width: 100%; margin-top: 1rem;">
+                    <i class="fas fa-play"></i> 执行合约
+                </button>
+            `;
+            
+            executeForm.innerHTML = formHTML;
+            modal.style.display = 'block';
+        }
+
+        // 提交合约执行
+        async function submitExecution(contractId) {
+            const resultDiv = document.getElementById('executionResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<div class="loading"><i class="fas fa-spinner"></i><p>正在执行合约...</p></div>';
+            
+            try {
+                // 收集表单参数
+                const params = {};
+                if (contractId === 'contract_001') {
+                    params.proposal = document.getElementById('proposal').value;
+                    params.vote = document.getElementById('vote').value;
+                } else if (contractId === 'contract_002') {
+                    params.from_token = document.getElementById('fromToken').value;
+                    params.to_token = document.getElementById('toToken').value;
+                    params.amount = parseInt(document.getElementById('amount').value);
+                } else {
+                    params.market = document.getElementById('market').value;
+                    params.prediction = document.getElementById('prediction').value;
+                    params.stake = parseInt(document.getElementById('stake').value);
+                }
+                
+                const response = await fetch(`/api/contracts/${contractId}/execute`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        method: 'execute',
+                        params: params
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <h3>执行成功!</h3>
+                        <p><strong>执行时间:</strong> ${data.execution_time}秒</p>
+                        <p><strong>Gas消耗:</strong> ${data.gas_used.toLocaleString()}</p>
+                        <p><strong>PPO优化效果:</strong> ${(data.ppo_optimization * 100).toFixed(1)}%</p>
+                        <h4>执行结果:</h4>
+                        <pre>${JSON.stringify(data.result, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div style="color: red;">执行失败: ${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div style="color: red;">网络错误: ${error.message}</div>`;
+            }
+        }
+
+        // 查看合约详情
+        function viewContractDetails(contractId) {
+            const contract = contracts.find(c => c.id === contractId);
+            if (!contract) return;
+            
+            alert(`合约详情:\n\n名称: ${contract.name}\n地址: ${contract.address}\n创建者: ${contract.creator}\n描述: ${contract.description}`);
+        }
+
+        // 设置模态框
+        function setupModal() {
+            const modal = document.getElementById('executeModal');
+            const closeBtn = document.querySelector('.close');
+            
+            closeBtn.onclick = function() {
+                modal.style.display = 'none';
+                document.getElementById('executionResult').style.display = 'none';
+            }
+            
+            window.onclick = function(event) {
+                if (event.target === modal) {
+                    modal.style.display = 'none';
+                    document.getElementById('executionResult').style.display = 'none';
+                }
+            }
+        }
+
+        // 显示错误信息
+        function showError(message) {
+            const grid = document.getElementById('contractsGrid');
+            grid.innerHTML = `<div class="loading"><p style="color: red;">${message}</p></div>`;
+        }
+    </script>
+</body>
+</html>
